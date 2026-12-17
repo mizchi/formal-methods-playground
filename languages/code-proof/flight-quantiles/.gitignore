@@ -1,0 +1,8 @@
+.lake/
+oracle/compile_commands.json
+*.olean
+pinned/Pinned/Solution.lean
+pinned/comparator.json
+.telemetry/
+status-history.jsonl
+.lake

@@ -1,0 +1,168 @@
+{
+ "generated": "2026-12-17T07:55:03+00:00",
+ "probe_seconds": 2.3,
+ "summary": {
+  "functions": 5,
+  "translated": 5,
+  "fn_proved": 5,
+  "props": 1,
+  "props_proved": 1,
+  "pinned": 1,
+  "pinned_proved": 1,
+  "assumptions": 0,
+  "open_decisions": 0,
+  "headline": {
+   "total": 1,
+   "proved": 1,
+   "clean": 1,
+   "trusting": 0,
+   "trusting_agent": 0,
+   "open": 0,
+   "out_of_scope": 0,
+   "percent": 100.0,
+   "trusting_assumptions": 0,
+   "completion": {
+    "done": 12,
+    "total": 12,
+    "percent": 100.0,
+    "parts": [
+     {
+      "key": "pinned",
+      "label": "pinned statements proved",
+      "done": 1,
+      "total": 1
+     },
+     {
+      "key": "props",
+      "label": "helper lemmas proved",
+      "done": 1,
+      "total": 1
+     },
+     {
+      "key": "fns",
+      "label": "function = model proved",
+      "done": 5,
+      "total": 5
+     },
+     {
+      "key": "translated",
+      "label": "functions translated",
+      "done": 5,
+      "total": 5
+     },
+     {
+      "key": "assumptions",
+      "label": "assumptions settled",
+      "done": 0,
+      "total": 0
+     }
+    ],
+    "clean": 1,
+    "assumption_statuses": {}
+   }
+  },
+  "props_in_scope": {
+   "total": 1,
+   "proved": 1,
+   "out_of_scope": 0,
+   "out_of_scope_proved": 0
+  },
+  "fns_in_scope": {
+   "total": 5,
+   "proved": 5,
+   "out_of_scope": 0,
+   "out_of_scope_proved": 0
+  },
+  "assumption_statuses": {
+   "unreviewed": 0,
+   "agent-reviewed": 0,
+   "reviewed": 0,
+   "enforced": 0,
+   "proved": 0,
+   "unknown": 0
+  },
+  "assumptions_unreferenced": 0
+ },
+ "items": [
+  {
+   "kind": "pinned",
+   "name": "quantilesKernel_correct",
+   "theorems": [
+    "QuantilesFlight.quantilesKernel_correct"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "trust": "clean",
+   "unsettled_assumptions": 0,
+   "agent_only": false
+  },
+  {
+   "kind": "prop",
+   "name": "quantiles_model_props",
+   "theorems": [
+    "QuantilesFlight.quantilesModel_props"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in"
+  },
+  {
+   "kind": "fn",
+   "name": "p50Index",
+   "theorems": [
+    "QuantilesFlight.p50Index_eq_model"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "translated": true
+  },
+  {
+   "kind": "fn",
+   "name": "p90Index",
+   "theorems": [
+    "QuantilesFlight.p90Index_eq_model"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "translated": true
+  },
+  {
+   "kind": "fn",
+   "name": "p50",
+   "theorems": [
+    "QuantilesFlight.p50_callFunc"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "translated": true
+  },
+  {
+   "kind": "fn",
+   "name": "p90",
+   "theorems": [
+    "QuantilesFlight.p90_callFunc"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "translated": true
+  },
+  {
+   "kind": "fn",
+   "name": "quantilesKernel",
+   "theorems": [
+    "QuantilesFlight.quantilesKernel_eq_model"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "translated": true
+  }
+ ],
+ "assumption_groups": [],
+ "open_decisions": []
+}

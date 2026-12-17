@@ -26,7 +26,8 @@ checked, and it matches the original.
 | [`write-skew-racy/`](write-skew-racy/) | Phase 1: concurrent `sc`, check-then-act invites refuted + native replay (`invite_racy.c`, model implementation) |
 | [`write-skew-locked/`](write-skew-locked/) | Phase 1: same protocol with read-check-insert in one critical section, rely-guarantee proof + native stress |
 | [`cert-seat-limit/`](cert-seat-limit/) | Phase 2: cert lane (CompCert `Csem`) on a C rendering of the seat-limit core; full project + `REPORT.md` |
-| [`flight-seat-limit/`](flight-seat-limit/) | Phase 3: flight lane on a TypeScript port; full project + `REPORT.md` + `STATUS.md` |
+| [`flight-seat-limit/`](flight-seat-limit/) | Phase 3B: flight lane on a TypeScript port; full project + `REPORT.md` + `STATUS.md` |
+| [`flight-quantiles/`](flight-quantiles/) | Phase 3A: flight lane on a kernel extracted from monet's `quantiles`; full project + `REPORT.md` + equivalence difftest |
 
 The runs were executed in `.code-proof/breeze/<name>/` per the skill's
 convention and copied here so they are committable; the copies are
@@ -343,6 +344,46 @@ audit/comparator/status machinery at ~20 s a step. Flight's
 advertised days-to-weeks cost (semantics extension, statement
 negotiation) was not exercised by this target and is not measured
 here.
+
+## Phase 3A: flight lane on a monet `quantiles` kernel
+
+First non-toy target: monet's `quantiles`
+(`src/ci/contracts.ts:107` — sorted copy, `p50`/`p90` at
+`ceil(n*0.5)-1` / `ceil(n*0.9)-1`, throws on empty). The shipped
+function is outside the TS first slice (sort with closure,
+multiplication, float literals, object return), and element
+assignment is too, so the probe extracts a **selection kernel**
+over pre-sorted input: index loops with integer addition/comparison
+only, then select. Full detail in
+[`flight-quantiles/REPORT.md`](flight-quantiles/REPORT.md).
+
+Outcome: **no bug found in the translation, under assumptions**.
+STATUS 12/12 obligations proved (5 function = model, model
+property, pinned statement: exact `[p50Model, p90Model]` result,
+`p50 <= p90`, membership, index bounds/order, safety companion in
+the `.ok` equality); audit OK; comparator accepted; gate 32 s warm
+with Phase 3B setup reused. Negative control (p90 index
+off-by-one): refuted in Lean, replayed natively, variant-only.
+
+The honest boundary moved. What is proved is the kernel on sorted
+input; what shipped monet code does beyond that — sorting, float
+`ceil`, empty-input throw, float elements — is bridged by
+difftest (270/270 agreed vs the original over boundary/random
+inputs, index formula agreed for lengths 1-2000), not proof. That
+is the extraction bargain in one line: flight's claim is exactly
+as strong as the kernel is faithful, and here faithfulness is
+evidence, not theorem. Proving the shipped function as-is means
+extending the semantics (sort, multiplication, element
+assignment), whose cost remains unmeasured.
+
+Cost vs Phase 3B: setup reuse removed the dependency fetch and
+oracle pinning entirely. The new cost is proof authoring on loops
+without JS/TS symbolic-execution lemmas: plain `simp` on `Js.exec`
+recurses into `while` per fuel successor (89 s + kernel deep
+recursion measured), so ~330 of the 891 proof lines are a minimal
+one-step lemma set (`exec_while_true/false`, eval/call/run steps)
+that a `Py.Sym`-equivalent would have supplied. With it, loop
+proofs are ordinary induction and each compile is 4-8 s.
 
 ## Four lanes, claim strength vs cost
 
