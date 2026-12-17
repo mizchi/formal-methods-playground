@@ -107,8 +107,11 @@ translation, would dominate proof cost.
   `reserveSeat(1,1) = 2 (spec: -1)`, exit 42. This says the spec
   distinguishes the two guards; it is not evidence about the
   original beyond that.
-- `check.sh` gate: see the gate run recorded in `LOG.md` /
-  commit history. Steps with no shipped tool for this slice
+- `check.sh` gate: **all applicable steps passed** (56 s warm;
+  first run in the committed artifact directory took 2m22 s and
+  exposed that the comparator inputs are git-ignored build
+  products the gate must generate, as `pin-check.sh` does — fixed
+  in the gate). Steps with no shipped tool for this slice
   (used-subset coverage, trusted suite) report N/A with reasons in
   the script and in `TRUST.md`; they are gaps, not passes.
 

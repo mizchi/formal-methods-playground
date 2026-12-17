@@ -4,3 +4,4 @@ oracle/compile_commands.json
 pinned/Pinned/Solution.lean
 pinned/comparator.json
 .telemetry/
+status-history.jsonl
