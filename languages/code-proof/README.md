@@ -1,0 +1,162 @@
+# code-proof probe: breeze lane on the seat-limit core
+
+[Meta's code-proof](https://github.com/facebookresearch/code-proof)
+skill (HEAD `cfc4616`, 2026-12-15) packages three verification lanes
+over Leanified Hoare Logic. This probe ran the cheapest one, **breeze**
+(hand-written encoding in a small while language + approximation
+ledger + native difftest/replay), on the same target and the same four
+properties as the Keal probe (`languages/keal/`, on the `keal-trial`
+branch): `reserve_seat` / `seats_left` over all `u32` inputs. Lane and
+semantics were fixed up front (breeze, sequential `wp`, autonomous).
+
+Note on provenance: this branch is based on `main` (`467c126`), which
+does not contain the seat-limit crate; the source was copied unchanged
+from `languages/keal/seat-limit/src/lib.rs` at `0b291db` (sha256 in
+`seat-limit/INPUT.md`). Once the Keal probe is on `main`, the copy here
+is redundant and can point at the original.
+
+## Layout
+
+| Path | What |
+|---|---|
+| [`seat-limit/`](seat-limit/) | main breeze run: INPUT / LEDGER / REPORT / Verify.lean / difftest, source copy `lib.rs` |
+| [`seat-limit-variant/`](seat-limit-variant/) | negative control: guard weakened to `members <= seats`, refutation + native replay |
+
+The runs were executed in `.code-proof/breeze/<name>/` per the skill's
+convention and copied here so they are committable; the copies are
+identical.
+
+## Result (2026-12-17, this machine)
+
+Main run — **no bug found in the encoding**:
+
+```
+breeze-check: PASS seat_limit_ok (wp proof)
+'seat_limit_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+difftest overflow-checks=on:  56 agreed, 0 disagreed, 0 failed to run
+difftest overflow-checks=off: 56 agreed, 0 disagreed, 0 failed to run
+```
+
+Negative control — **bug confirmed** (on the variant, by design):
+
+```
+breeze-check: PASS seat_limit_variant_not_ok (wp refutation)
+'seat_limit_variant_not_ok' depends on axioms: [propext, Quot.sound]
+difftest overflow-checks=on:  56 agreed, 0 disagreed, 0 failed to run
+difftest overflow-checks=off: 55 agreed, 1 disagreed, 0 failed to run
+breeze-replay: REPRODUCED   (reserve_seat(1, 1) = Some(2), spec wants None)
+```
+
+The single checks-off disagreement is the ledger's one divergent
+corner, predicted before running: at `members = seats = u32::MAX` the
+variant wraps to `Some(0)` while the encoding's overflow `ASSERT`
+faults. The witness (`1, 1`) is build-mode independent.
+
+## Commands
+
+Prerequisites: python3 ≥ 3.11, elan with Lean `leanprover/lean4:v4.35.0`,
+rustc for the difftest/replay. A code-proof checkout provides the
+skill; nothing is installed into this repo.
+
+```sh
+export PATH="$HOME/.elan/bin:$HOME/.cargo/bin:$PATH"   # if not already
+SKILL=/path/to/code-proof/skills/code-proof
+cd $SKILL && bash scripts/preflight.sh --lane breeze --semantics wp
+# difftest (either run directory):
+SKILL=$SKILL bash languages/code-proof/seat-limit/difftest/run.sh
+# verdict (the only one that counts):
+python3 $SKILL/breeze/bin/breeze_check.py \
+  languages/code-proof/seat-limit/Verify.lean
+python3 $SKILL/breeze/bin/breeze_check.py \
+  languages/code-proof/seat-limit-variant/Verify.lean
+# native replay of the negative-control witness:
+python3 $SKILL/breeze/bin/breeze_replay.py \
+  languages/code-proof/seat-limit-variant
+```
+
+Pass looks like the output above. Fail looks like: `breeze-check:
+FAIL`, a difftest disagreement not predicted by the ledger, or
+`NOT REPRODUCED` from the replay.
+
+## Cost
+
+Measured on the same throttled VM as the Keal probe (1.5 CPU).
+
+| Stage | Wall |
+|---|---|
+| toolchain | already present from the Keal probe (elan/Lean v4.35.0, rustc 1.100.1) but not on `PATH`; no install needed |
+| preflight (builds the LHL snapshot) | 47 s |
+| main run: encoding+spec compile, difftest, proof, checker | ~1 min of compute; 9 Lean compiles of the 25 budget |
+| variant run: encoding, difftest, refutation, checker, replay | ~40 s of compute; 6 Lean compiles |
+| `breeze_check.py` alone | 36 s (proof) / 20 s (refutation) — most of each run's wall time |
+
+Against Keal's first-project cost (~1.5 h of toolchain builds,
+multi-GB), breeze is nearly free to start: one Lean toolchain, no
+Mathlib, no OCaml. The proof itself was more work than Keal's
+(`step*` on the extracted model): contracts per function, WP tactics,
+and three compile iterations fixing atom mismatches
+(`σ.gv` vs `σ.glob.vars`, contract-precondition `headD` atoms). Still
+small — 228 lines of Lean including encoding, spec, and checks.
+
+## Friction found
+
+1. **difftest line format is only in the tool header.**
+   `difftest-compare` requires `[input] => result` lines; BREEZE.md
+   does not say so. First difftest run reported 56/56 "failed to run"
+   for a pure format mismatch. Reading the shipped example
+   (`argmax-rust`) is the intended path and would have avoided it.
+2. **WP goal atoms need manual alignment.** `wp_eval` normalises
+   hypotheses to `σ.glob.vars` form while `spec.post` reads `σ.gv`;
+   `omega` then sees distinct atoms. One `simp only [State.gv]` fixes
+   it, but the error message does not hint at it.
+3. **Contract preconditions stay folded.** `hpre : reserveSpec.pre …`
+   destructures fine, but the bounds are `headD` atoms until re-typed
+   by hand (`have hm1' : m ≤ … := hm1`).
+4. **`breeze_check.py` is slow relative to compiling** (36 s vs ~4 s):
+   kernel replay/audit dominates. Fine for a verdict gate, worth
+   knowing before putting it in a tight loop.
+5. **The run directory convention fights committing.** Runs live in
+   `.code-proof/breeze/` (git-excluded by instruction); keeping them
+   as probe artifacts means copying, and the copies then duplicate
+   the working dirs.
+
+None of these blocked the probe; 1 cost one difftest rerun, 2–3 cost
+three proof compiles.
+
+## Trusted surface, vs Keal
+
+- **Keal**: the model is machine-extracted (Charon/Aeneas trusted);
+  the theorem is about that model; drift is engineered away by
+  re-extraction on pin bumps. Cost: three toolchains.
+- **Breeze**: the encoding is hand-written by the agent and the theorem
+  is about the encoding. The link to the Rust is the ledger (here:
+  every row exact on the `u32` domain, with checks-off wrapping argued
+  unreachable rather than modelled) plus 56-input difftest agreement
+  in both overflow modes. Nothing re-derives the encoding when the
+  source changes — drift is a human/agent discipline problem, partly
+  mitigated by the freeze hash (encoding+spec fixed before proving)
+  and by difftest disagreement being loud.
+- **Negative control asymmetry**: Keal's gap report stayed `clean`
+  and the proof failed with goals naming both errors. Breeze went one
+  step further for bug-hunting: a checked refutation theorem plus a
+  native replay (`Some(2)` at `members = seats = 1`), and the
+  difftest pinpointed the one build-mode corner where encoding and
+  variant diverge. For "is this function wrong?" breeze's evidence
+  package is stronger; for "this property holds of the shipped code"
+  Keal's is.
+- **Spec side**: identical discipline in both — hand-written spec,
+  read against intent. Breeze adds spec accept/reject checks and the
+  freeze; Keal adds the gap report. Neither checks the spec against
+  anything but the doc comment and tests.
+
+## Verdict
+
+Breeze earns its place as the cheap first look: minutes, one
+toolchain, and a report whose claim boundary is unusually honest
+(outcome labels refuse to say "verified"). On a target this small the
+encoding was exact and the ledger short; the interesting test is a
+function where the ledger grows `over`/`under` rows — iterator-heavy
+or `std`-touching Rust, or the concurrent `sc` semantics on the
+write-skew protocol (Phase 1 of the trial plan). For code that must
+stay proved as it changes, Keal's extraction still buys something
+breeze cannot: the model cannot silently drift from the source.
