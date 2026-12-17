@@ -38,10 +38,15 @@ Rust (not a hand-written model):
 
 Theorems: `SeatLimit.Proof.reserve_seat_spec`,
 `SeatLimit.Proof.seats_left_spec` in
-[`verification/libs/SeatLimit/Proof/SeatLimit.lean`](verification/libs/SeatLimit/Proof/SeatLimit.lean),
-against the independent spec in
-[`verification/libs/SeatLimit/Spec/Admission.lean`](verification/libs/SeatLimit/Spec/Admission.lean).
-Both proofs are a few lines (`rw` + Aeneas `step*`, one `simp_all`).
+[`verification/libs/SeatLimit/Proof/SeatLimit.lean`](verification/libs/SeatLimit/Proof/SeatLimit.lean).
+`seats_left_spec` is stated against the independent spec definition
+`Spec.seatsLeft` in
+[`verification/libs/SeatLimit/Spec/Admission.lean`](verification/libs/SeatLimit/Spec/Admission.lean);
+`reserve_seat_spec` states its postcondition inline (the same
+admission rule as `Spec.reserveSeat`, but the theorem does not
+reference that definition, so editing the spec alone would not
+break it). Both proofs are a few lines (`rw` + Aeneas `step*`, one
+`simp_all`).
 
 ## Result (2026-12-17, this machine)
 

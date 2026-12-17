@@ -254,6 +254,11 @@ check`, which runs the same way locally: `targets.toml`, `libs/` and the gap rep
 fresh extraction, the `native_decide` ban and the difftests. They check that the model is
 current, not complete: a blocked target passes with a note; the gap report lists what is missing.
 
+Note for this repository: the workflow above is nested under `languages/keal/verification/`,
+so GitHub does not run it — workflows only run from the repository root's
+`.github/workflows/`. Until a root-level workflow is added, the gate is manual: run
+`keal extract`, `lake build` and `keal check` locally before merging changes here.
+
 ## After bootstrap
 
 `keal bootstrap` committed the project and stopped before the Lean build: `keal setup lean`
