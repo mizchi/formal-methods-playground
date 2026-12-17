@@ -1,0 +1,8 @@
+[package]
+name = "seat-limit"
+version = "0.1.0"
+edition = "2021"
+description = "Sequential seat-limit core, extracted to Lean 4 by Keal (Charon + Aeneas) and proved there."
+license = "MIT"
+
+[dependencies]

@@ -1,0 +1,180 @@
+name: Keal
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never cancel main: its runs save the caches.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  KEAL: git+https://github.com/QED-it/keal
+
+jobs:
+  # Build Charon and Aeneas on a cache miss
+  toolchain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # The keal_version targets.toml pins
+      - &install-keal
+        name: Install keal
+        run: |
+          version="$(sed -n 's/^keal_version *= *"\(.*\)".*/\1/p' targets.toml)"
+          pipx install "$KEAL@v$version"
+
+      - name: Toolchain cache key
+        id: key
+        run: |
+          hash="$({ awk '$1 == "charon" || $1 == "aeneas"' repos.lock
+                    git ls-files -s patches/pre/charon patches/pre/aeneas
+                    keal --version; } | sha256sum | cut -d ' ' -f 1)"
+          echo "key=toolchain-${{ runner.os }}-${{ runner.arch }}-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the translator binaries
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: &translator-bins |
+            vendor/charon/bin/charon
+            vendor/charon/bin/charon-driver
+            vendor/aeneas/bin/aeneas
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      - name: Build Charon and Aeneas
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y opam
+          opam init --bare --disable-sandboxing -y
+          keal setup toolchain
+
+  # Build the Aeneas Lean library on a cache miss
+  lean-deps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - *install-keal
+
+      - name: Fetch pinned sources
+        run: keal fetch repos
+
+      - name: Aeneas build cache key
+        id: key
+        run: |
+          sha="$(awk '$1 == "aeneas" { print $3 }' repos.lock)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "error: no aeneas pin in repos.lock" >&2; exit 1; }
+          hash="${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}"
+          echo "key=aeneas-build-${{ runner.os }}-${{ runner.arch }}-$sha-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Aeneas build
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: vendor/aeneas/backends/lean/.lake
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      - &setup-lean
+        name: Set up Lean environment
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: .
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+          check-reservoir-eligibility: false # fails on a private repo
+
+      - name: Build the Aeneas library
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          keal fetch mathlib
+          lake build aeneas/Aeneas
+
+  # Extract, check, build the proofs, run the difftests
+  lean:
+    needs: [toolchain, lean-deps]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - *install-keal
+
+      - name: Fetch pinned sources
+        run: keal fetch repos
+
+      - name: Restore the translator binaries
+        uses: actions/cache/restore@v5
+        with:
+          path: *translator-bins
+          key: ${{ needs.toolchain.outputs.key }}
+          fail-on-cache-miss: true
+
+      # Before `keal extract`, which runs `lake build` on each model once Mathlib is in
+      - name: Restore the Aeneas build
+        uses: actions/cache/restore@v5
+        with:
+          path: vendor/aeneas/backends/lean/.lake
+          key: ${{ needs.lean-deps.outputs.key }}
+          fail-on-cache-miss: true
+
+      - *setup-lean
+
+      - name: Fetch Mathlib build cache
+        run: keal fetch mathlib
+
+      - name: Extract every target
+        run: keal extract
+
+      - name: Check the committed extraction is current
+        run: keal check extraction
+
+      - name: Build proof package
+        run: lake build
+
+      - name: Differential tests
+        run: keal check difftest
+
+      - name: Upload extraction diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: extraction-diagnostics
+          path: |
+            extractions/**
+            docs/gap-report.md
+            !extractions/**/*.llbc
+            !extractions/**/*.olean
+          retention-days: 4
+          if-no-files-found: ignore
+
+  # Run the checks that need no toolchain
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - *install-keal
+
+      - name: Static checks
+        run: keal check targets native-decide

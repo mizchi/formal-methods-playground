@@ -1,0 +1,22 @@
+# Named by `keal bootstrap`: the package after the source repo, the library after the crate.
+name = "formal-methods-playground-verification"
+defaultTargets = ["SeatLimit"]
+
+[[require]]
+name = "aeneas"
+path = "vendor/aeneas/backends/lean"
+
+# `.*` builds the root and every submodule, the models included.
+[[lean_lib]]
+name = "SeatLimit"
+srcDir = "libs"
+globs = ["SeatLimit.*"]
+leanOptions = { autoImplicit = false }
+# Aeneas emits non-module files.
+allowNonModules = true
+
+# The difftests' Lean helpers.
+[[lean_lib]]
+name = "DiffTest"
+srcDir = "tests/difftest"
+leanOptions = { autoImplicit = false }
