@@ -1,0 +1,45 @@
+imports = ["ProofsLib.Quantiles", "Props.Quantiles", "Translated.Quantiles"]
+
+[[fn]]
+name = "p50Index"
+theorem = "QuantilesFlight.p50Index_eq_model"
+calls = []
+source = "quantiles-kernel.ts:17"
+
+[[fn]]
+name = "p90Index"
+theorem = "QuantilesFlight.p90Index_eq_model"
+calls = []
+source = "quantiles-kernel.ts:25"
+
+[[fn]]
+name = "p50"
+theorem = "QuantilesFlight.p50_callFunc"
+calls = ["p50Index"]
+source = "quantiles-kernel.ts:36"
+
+[[fn]]
+name = "p90"
+theorem = "QuantilesFlight.p90_callFunc"
+calls = ["p90Index"]
+source = "quantiles-kernel.ts:40"
+
+[[fn]]
+name = "quantilesKernel"
+theorem = "QuantilesFlight.quantilesKernel_eq_model"
+calls = ["p50", "p90"]
+source = "quantiles-kernel.ts:44"
+
+[[prop]]
+name = "quantiles_model_props"
+theorem = "QuantilesFlight.quantilesModel_props"
+description = "Model level: p50 <= p90, both are elements of the sorted input, both indices in bounds and ordered."
+uses = ["quantilesKernel"]
+needs = []
+
+[[pinned]]
+name = "quantilesKernel_correct"
+theorem = "QuantilesFlight.quantilesKernel_correct"
+description = "quantilesKernel on Pre inputs returns [p50Model, p90Model] (no stuck/range/exception), p50 <= p90, membership, index bounds."
+uses = ["quantilesKernel"]
+needs = ["quantiles_model_props"]

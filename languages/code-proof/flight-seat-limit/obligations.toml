@@ -1,0 +1,41 @@
+imports = ["ProofsLib.SeatLimit", "Props.SeatLimit", "Translated.SeatLimit"]
+
+[[fn]]
+name = "reserveSeat"
+theorem = "SeatLimitFlight.reserveSeat_eq_model"
+calls = []
+source = "seat-limit.ts:12"
+
+[[fn]]
+name = "seatsLeft"
+theorem = "SeatLimitFlight.seatsLeft_eq_model"
+calls = []
+source = "seat-limit.ts:19"
+
+[[prop]]
+name = "reserve_model_props"
+theorem = "SeatLimitFlight.reserveModel_props"
+description = "Model level: admitted exactly when members < seats, result members+1 <= seats; refused result -1 exactly when seats <= members."
+uses = ["reserveSeat"]
+needs = []
+
+[[prop]]
+name = "seats_left_model_props"
+theorem = "SeatLimitFlight.seatsLeftModel_props"
+description = "Model level: seatsLeft is seats - members when positive, else 0."
+uses = ["seatsLeft"]
+needs = []
+
+[[pinned]]
+name = "reserveSeat_correct"
+theorem = "SeatLimitFlight.reserveSeat_correct"
+description = "reserveSeat on Pre inputs returns the model value (no stuck/range/exception), admitted iff a seat is free."
+uses = ["reserveSeat"]
+needs = ["reserve_model_props"]
+
+[[pinned]]
+name = "seatsLeft_correct"
+theorem = "SeatLimitFlight.seatsLeft_correct"
+description = "seatsLeft on Pre inputs returns truncated seats - members (no stuck/range/exception)."
+uses = ["seatsLeft"]
+needs = ["seats_left_model_props"]

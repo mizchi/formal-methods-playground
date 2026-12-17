@@ -1,0 +1,14 @@
+# One fully-qualified Lean theorem name per line to axiom-check in check.sh
+# (e.g. SeatLimitCert.Spec.foo_safe). Lines starting with # are comments.
+# Statements of record only: every theorem here must depend on propext,
+# Classical.choice and Quot.sound alone. Do not list a CSem_fun_pre_reached
+# witness whose execution check is proved by native_decide: its one configured
+# axiom (nativePreReachedAxioms of the provenance instance) and
+# native_decide_allow.txt are checked by the build and check.sh step 3.
+SeatLimitCert.Statements.reserve_seat_spec
+SeatLimitCert.Statements.reserve_seat_fun_safe
+SeatLimitCert.Statements.seats_left_spec
+SeatLimitCert.Statements.seats_left_fun_safe
+SeatLimitCert.Statements.seat_limit_safe
+SeatLimitCert.Statements.reserve_seat_pre_covers
+SeatLimitCert.Statements.seats_left_pre_covers

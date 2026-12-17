@@ -1,0 +1,8 @@
+# Native PreReached witness modules of this project, read by check.sh through
+# check_native_decide.py --allow: one module per line,
+# `<path relative to the project root> <exact number of native_decide uses>`,
+# for example `Foo/ReachedChain.lean 1`. A missing module, a missing use and an
+# extra use all fail the gate. Adding a native witness is one reviewed line here,
+# next to the exact generated axiom named in `nativePreReachedAxioms` by its
+# provenance instance. Leave this file with no module when every witness is
+# evaluated in the kernel; check.sh fails when the file itself is missing.
