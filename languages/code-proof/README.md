@@ -21,6 +21,8 @@ is redundant and can point at the original.
 |---|---|
 | [`seat-limit/`](seat-limit/) | main breeze run: INPUT / LEDGER / REPORT / Verify.lean / difftest, source copy `lib.rs` |
 | [`seat-limit-variant/`](seat-limit-variant/) | negative control: guard weakened to `members <= seats`, refutation + native replay |
+| [`write-skew-racy/`](write-skew-racy/) | Phase 1: concurrent `sc`, check-then-act invites refuted + native replay (`invite_racy.c`, model implementation) |
+| [`write-skew-locked/`](write-skew-locked/) | Phase 1: same protocol with read-check-insert in one critical section, rely-guarantee proof + native stress |
 
 The runs were executed in `.code-proof/breeze/<name>/` per the skill's
 convention and copied here so they are committable; the copies are
@@ -149,14 +151,125 @@ three proof compiles.
   freeze; Keal adds the gap report. Neither checks the spec against
   anything but the doc comment and tests.
 
+## Phase 1: breeze `sc` on the write-skew protocol
+
+Same lane, concurrent semantics (`sc`), on
+`usecases/write-skew-seat-limit/`: two invites race for the last
+seat of a 1-seat plan. The native targets are model
+implementations written for the probe (`invite_racy.c` /
+`invite_locked.c`, in-process renderings of the TLA+ model's
+`"SI"` and `"SI_LOCK"` configurations), not the PostgreSQL handler
+in the usecase's `repro/`. Lane, semantics, and autonomous mode
+fixed up front as in Phase 0.
+
+```sh
+cd $SKILL && bash scripts/preflight.sh --lane breeze --semantics sc
+python3 $SKILL/breeze/bin/breeze_check.py \
+  languages/code-proof/write-skew-racy/Verify_sc.lean
+python3 $SKILL/breeze/bin/breeze_replay.py \
+  languages/code-proof/write-skew-racy
+python3 $SKILL/breeze/bin/breeze_check.py \
+  languages/code-proof/write-skew-locked/Verify_sc.lean
+# locked native stress (evidence, not proof):
+gcc -g -O0 -pthread -o /tmp/stress \
+  languages/code-proof/write-skew-locked/invite_locked.c \
+  languages/code-proof/write-skew-locked/difftest/stress.c && /tmp/stress
+```
+
+Racy run — **bug confirmed** (on the model implementation):
+
+```
+breeze-check: PASS two_invites_not_ok (sc refutation)
+'two_invites_not_ok' depends on axioms: [propext, Quot.sound]
+breeze-replay: REPRODUCED   (members 2 on a 1-seat plan;
+  first hit at iteration 1/447/62 of 200,000, 3/3 runs)
+```
+
+The witness is a 19-step explicit `Reach` derivation: both
+invites read `snap = 0`, both pass `snap < 1`, both insert. The
+source is race-free (SeqCst atomics; `sched_yield` models the
+SELECT-to-INSERT gap), so this is the `withdraw-c` pattern —
+atomicity violation, nothing for ThreadSanitizer to find. TSan
+was in any case unavailable on this VM (gcc runtime dies with
+`unexpected memory mapping`; clang 23 ships no TSan archive), so
+the replay ran plainly and exit 42 is the replay's own check.
+
+Locked run — **no bug found in the encoding, under assumptions**:
+
+```
+breeze-check: PASS two_invites_ok (sc proof)
+'two_invites_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+stress: 50000 iterations, no over-admission (all ended at exactly 1)
+```
+
+Rely-guarantee proof (`LHLConc.RG`, lock-holder ghost, invariant
+`x ≤ 1`, `Triple.par_bool`), adapted from the skill's
+`withdraw-locked-c` example; it compiled on the first attempt
+after the encoding/spec compile. The qualifier is the ledger's
+one `under` row: the database layer. The proof covers the
+fresh-read-under-lock shape only.
+
+Cost: preflight 14 s (LHLConc snapshot build); each run ~20 s of
+compute, again dominated by `breeze_check.py` (17 s / 13 s vs
+~1 s Lean compiles); 3 and 4 Lean compiles of the 25 budget.
+Reading the `sc` references and the four concurrent examples was
+the real time sink, and it paid off: both the `Reach` derivation
+and the RG proof were near-transcriptions of `counter-c` /
+`withdraw-locked-c` with the invariant changed.
+
+### vs the TLA+ model
+
+`languages/tla/SeatLimitWriteSkew.tla` and these runs prove
+overlapping claims about different objects:
+
+- **TLA+** models the store: snapshot reads, commit rules, and
+  four isolation configurations (`SI` and `RR_LOCK` violate
+  `SeatsWithinLimit`; `SERIALIZABLE` and `SI_LOCK` hold, for
+  different reasons). TLC explores the whole state space
+  (21 / 11 states) — no witness needs to be guessed, and the
+  green configs are green for distinguishable reasons. It says
+  nothing about any program text.
+- **Breeze `sc`** models program steps under SC: one explicit
+  interleaving refutes the racy encoding, rely-guarantee proves
+  the locked one for all interleavings. It connects to native
+  code through the ledger + replay/stress, which TLA+ does not
+  attempt. But the database semantics is baked into the encoding
+  choices (insert = unconditional increment; fresh read under
+  lock), so two of the four TLA+ configurations have no breeze
+  counterpart here: SSI abort-at-commit (`SERIALIZABLE`) is not
+  a program-step property, and `RR_LOCK` would need the snapshot
+  read moved before `LOCK` — encodable, but a different run,
+  and the one most likely to be gotten wrong by analogy with the
+  locked proof. The ledger's `under` row is where that boundary
+  is recorded; whether a reader notices it is the same
+  discipline problem as Phase 0's drift.
+- **Claim boundaries**: SC interleavings only (exact here —
+  SeqCst atomics and a mutex leave no weak-memory outcomes);
+  termination/deadlock not established (`CHolds` owes nothing
+  for executions that never finish); encoding-to-source
+  correspondence rests on ledger + replay, not on a theorem.
+  Neither tool checks the spec (`members ≤ seats`) against
+  intent, and neither knows which isolation level production
+  actually runs — the usecase README's own caveat.
+
+Net: for protocol-shape questions across isolation levels, TLA+
+remains the sharper instrument; breeze `sc` earns its keep when
+the question is about concrete code steps and a native witness
+is wanted. The two compose: TLA+ picks the configuration, breeze
+checks the handler-shaped rendering of it.
+
 ## Verdict
 
 Breeze earns its place as the cheap first look: minutes, one
 toolchain, and a report whose claim boundary is unusually honest
 (outcome labels refuse to say "verified"). On a target this small the
-encoding was exact and the ledger short; the interesting test is a
-function where the ledger grows `over`/`under` rows — iterator-heavy
-or `std`-touching Rust, or the concurrent `sc` semantics on the
-write-skew protocol (Phase 1 of the trial plan). For code that must
+encoding was exact and the ledger short. Phase 1 (above) ran the
+concurrent `sc` semantics on the write-skew protocol: the ledger
+grew exactly one `under` row (the database layer), the outcome
+labels carried the qualifier honestly, and both runs were
+near-transcriptions of the shipped examples. The remaining
+interesting test is a function where the ledger grows `over`/
+`under` rows in the encoding itself — iterator-heavy or
+`std`-touching Rust. For code that must
 stay proved as it changes, Keal's extraction still buys something
 breeze cannot: the model cannot silently drift from the source.
