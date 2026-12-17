@@ -23,6 +23,7 @@ is redundant and can point at the original.
 | [`seat-limit-variant/`](seat-limit-variant/) | negative control: guard weakened to `members <= seats`, refutation + native replay |
 | [`write-skew-racy/`](write-skew-racy/) | Phase 1: concurrent `sc`, check-then-act invites refuted + native replay (`invite_racy.c`, model implementation) |
 | [`write-skew-locked/`](write-skew-locked/) | Phase 1: same protocol with read-check-insert in one critical section, rely-guarantee proof + native stress |
+| [`cert-seat-limit/`](cert-seat-limit/) | Phase 2: cert lane (CompCert `Csem`) on a C rendering of the seat-limit core; full project + `REPORT.md` |
 
 The runs were executed in `.code-proof/breeze/<name>/` per the skill's
 convention and copied here so they are committable; the copies are
@@ -257,6 +258,53 @@ remains the sharper instrument; breeze `sc` earns its keep when
 the question is about concrete code steps and a native witness
 is wanted. The two compose: TLA+ picks the configuration, breeze
 checks the handler-shaped rendering of it.
+
+## Phase 2: cert lane on `seat_limit.c`
+
+Same four properties, third lane: a C rendering of the core
+(`cert-seat-limit/seat_limit.c`, `Option` as a `long long` `-1`
+sentinel, no libc) extracted mechanically into CompCert `Csem`
+and proved with the WP verifier. Full detail, trusted base, and
+claim boundaries in
+[`cert-seat-limit/REPORT.md`](cert-seat-limit/REPORT.md).
+
+Outcome, in the lane's labels: **Post holds in Csem for calls
+meeting Pre (partial correctness)** and **no undefined behaviour
+in Csem for calls meeting Pre** for both functions, plus
+whole-program `CSem_safe`; non-vacuity triple complete (safety
+companions, kernel-evaluated reached-call witnesses, `PreCovers`
+domain coverage over all uint32 pairs); `./check.sh` gate OK
+(build + provenance + no-sorry + native-decide gate + axioms +
+kernel replay + re-extraction, 95 s). Negative control
+(`members <= seats`): **bug confirmed** by native replay
+(`reserve_seat(1,1) = 2`, `reserve_seat(UINT_MAX,UINT_MAX) = 0`);
+no cert-side refutation attempted.
+
+Two caveats define this run. First, the bundled proofcert is
+trimmed (no worked examples, no `gen_wp.py`, gate script
+`check_native_decide.py` missing — local equivalent supplied),
+and it lacks `libcMay_hides`, so statements are at
+`LocalStore.noExt` rather than the canonical `libcMay`; body
+proofs are generic in `(S, ExtHides S)`, so the gap is one lemma,
+but the headline claim is weaker than the lane's standard form
+and there is no any-client claim. Second, cost: preflight 40 s,
+extraction 41 s, first builds minutes, ~30 proof iterations —
+the two function bodies were short, `main` (locals surviving
+calls) was the grind. Against breeze's minutes and Keal's
+toolchain hours, cert sits in between on setup and well above
+both on proof-authoring discipline.
+
+Claim strength, three ways: breeze's theorem is about a
+hand-written encoding (ledger + difftest link it to the source);
+Keal's is about a machine-extracted model of the Rust (Charon/
+Aeneas trusted); cert's is about the extracted C program under
+CompCert semantics — the strongest object of the three, with
+re-extraction gated in `check.sh`, at the price of C-only,
+partial correctness, Csem's signed-overflow wrap, and (here)
+the `noExt` instantiation. For a small C core that must stay
+proved, cert is the lane that says the most; for finding bugs
+in code as written, breeze's refutation-plus-replay package
+remains cheaper and, on the variant, more direct.
 
 ## Verdict
 
