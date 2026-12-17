@@ -1,0 +1,158 @@
+{
+ "generated": "2026-12-17T05:11:03+00:00",
+ "probe_seconds": 4.5,
+ "summary": {
+  "functions": 2,
+  "translated": 2,
+  "fn_proved": 2,
+  "props": 2,
+  "props_proved": 2,
+  "pinned": 2,
+  "pinned_proved": 2,
+  "assumptions": 0,
+  "open_decisions": 0,
+  "headline": {
+   "total": 2,
+   "proved": 2,
+   "clean": 2,
+   "trusting": 0,
+   "trusting_agent": 0,
+   "open": 0,
+   "out_of_scope": 0,
+   "percent": 100.0,
+   "trusting_assumptions": 0,
+   "completion": {
+    "done": 8,
+    "total": 8,
+    "percent": 100.0,
+    "parts": [
+     {
+      "key": "pinned",
+      "label": "pinned statements proved",
+      "done": 2,
+      "total": 2
+     },
+     {
+      "key": "props",
+      "label": "helper lemmas proved",
+      "done": 2,
+      "total": 2
+     },
+     {
+      "key": "fns",
+      "label": "function = model proved",
+      "done": 2,
+      "total": 2
+     },
+     {
+      "key": "translated",
+      "label": "functions translated",
+      "done": 2,
+      "total": 2
+     },
+     {
+      "key": "assumptions",
+      "label": "assumptions settled",
+      "done": 0,
+      "total": 0
+     }
+    ],
+    "clean": 2,
+    "assumption_statuses": {}
+   }
+  },
+  "props_in_scope": {
+   "total": 2,
+   "proved": 2,
+   "out_of_scope": 0,
+   "out_of_scope_proved": 0
+  },
+  "fns_in_scope": {
+   "total": 2,
+   "proved": 2,
+   "out_of_scope": 0,
+   "out_of_scope_proved": 0
+  },
+  "assumption_statuses": {
+   "unreviewed": 0,
+   "agent-reviewed": 0,
+   "reviewed": 0,
+   "enforced": 0,
+   "proved": 0,
+   "unknown": 0
+  },
+  "assumptions_unreferenced": 0
+ },
+ "items": [
+  {
+   "kind": "pinned",
+   "name": "reserveSeat_correct",
+   "theorems": [
+    "SeatLimitFlight.reserveSeat_correct"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "trust": "clean",
+   "unsettled_assumptions": 0,
+   "agent_only": false
+  },
+  {
+   "kind": "pinned",
+   "name": "seatsLeft_correct",
+   "theorems": [
+    "SeatLimitFlight.seatsLeft_correct"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "trust": "clean",
+   "unsettled_assumptions": 0,
+   "agent_only": false
+  },
+  {
+   "kind": "prop",
+   "name": "reserve_model_props",
+   "theorems": [
+    "SeatLimitFlight.reserveModel_props"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in"
+  },
+  {
+   "kind": "prop",
+   "name": "seats_left_model_props",
+   "theorems": [
+    "SeatLimitFlight.seatsLeftModel_props"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in"
+  },
+  {
+   "kind": "fn",
+   "name": "reserveSeat",
+   "theorems": [
+    "SeatLimitFlight.reserveSeat_eq_model"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "translated": true
+  },
+  {
+   "kind": "fn",
+   "name": "seatsLeft",
+   "theorems": [
+    "SeatLimitFlight.seatsLeft_eq_model"
+   ],
+   "state": "proved",
+   "extra_axioms": [],
+   "scope": "in",
+   "translated": true
+  }
+ ],
+ "assumption_groups": [],
+ "open_decisions": []
+}

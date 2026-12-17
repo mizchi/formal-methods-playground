@@ -1,4 +1,4 @@
-# code-proof probe: breeze (wp/sc) and cert lanes on the seat-limit core
+# code-proof probe: breeze (wp/sc), cert, and flight lanes on the seat-limit core
 
 [Meta's code-proof](https://github.com/facebookresearch/code-proof)
 skill (HEAD `cfc4616`, 2026-12-15) packages three verification lanes
@@ -26,6 +26,7 @@ checked, and it matches the original.
 | [`write-skew-racy/`](write-skew-racy/) | Phase 1: concurrent `sc`, check-then-act invites refuted + native replay (`invite_racy.c`, model implementation) |
 | [`write-skew-locked/`](write-skew-locked/) | Phase 1: same protocol with read-check-insert in one critical section, rely-guarantee proof + native stress |
 | [`cert-seat-limit/`](cert-seat-limit/) | Phase 2: cert lane (CompCert `Csem`) on a C rendering of the seat-limit core; full project + `REPORT.md` |
+| [`flight-seat-limit/`](flight-seat-limit/) | Phase 3: flight lane on a TypeScript port; full project + `REPORT.md` + `STATUS.md` |
 
 The runs were executed in `.code-proof/breeze/<name>/` per the skill's
 convention and copied here so they are committable; the copies are
@@ -308,6 +309,59 @@ proved, cert is the lane that says the most; for finding bugs
 in code as written, breeze's refutation-plus-replay package
 remains cheaper and, on the variant, more direct.
 
+## Phase 3: flight lane on `seat-limit.ts`
+
+Same decision, fourth rendering: a TypeScript port
+(`flight-seat-limit/seat-limit.ts`, top-level `number`-only
+functions inside the TS first slice) mechanically translated into
+the skill's tested JS/TS semantics, proved equal to a hand-written
+model, with the Phase 0-2 property set pinned as comparator
+challenge statements. Full detail in
+[`flight-seat-limit/REPORT.md`](flight-seat-limit/REPORT.md).
+
+Outcome: **no bug found in the translation, under assumptions**
+(semantics `421fcfbb04e8`). STATUS 8/8 obligations proved; audit
+OK; comparator accepted the pinned statements; difftest 14 cases
+agree with pinned Node 24.21.0 (tsc 7.0.2). Negative control
+(`members <= seats`): refuted in Lean for the variant translation
+and reproduced natively (`reserveSeat(1,1) = 2`, spec `-1`),
+variant-only. The domain diverges from Phases 0-2: safe integers
+with an explicit Pre (`members + 1` still safe), no wrap or panic,
+negative inputs excluded by hypothesis rather than by type. The
+qualifier also covers two VM deviations: memguard's user scope is
+unavailable here (system-scope cap instead), and the comparator
+ran `--inadvisably-no-sandbox` because bwrap cannot mount proc.
+
+Cost shape is the finding. Translation was 6 s and needed no
+semantics extension. The plumbing around it was not free:
+`lake update` 6m02 s and 7.4 GB of `.lake` for Mathlib/FloatLib
+the proved closure never imports; exact oracle pinning (tsc/Node/
+Acorn placed and hash-checked, host node kept out of the oracle
+role); no symbolic-execution lemma set for JS/TS, so the eq-model
+proofs unfold the interpreter/monad with simp directly; and the
+audit/comparator/status machinery at ~20 s a step. Flight's
+advertised days-to-weeks cost (semantics extension, statement
+negotiation) was not exercised by this target and is not measured
+here.
+
+## Four lanes, claim strength vs cost
+
+| Lane | Theorem is about | Link to source | Cost on this target | Main caveat |
+|---|---|---|---|---|
+| Keal | machine-extracted model of the Rust | Charon/Aeneas extraction, re-runnable | ~1.5 h toolchain builds | three toolchains trusted; Rust subset |
+| breeze | hand-written encoding | ledger + difftest/replay | minutes; 9/25 compiles | encoding can drift from source |
+| cert | extracted C program in CompCert `Csem` | mechanical extraction, gated re-extraction | preflight/extraction ~40 s each, ~30 proof iterations | C only, partial correctness, here `noExt` not `libcMay` |
+| flight | mechanical translation under tested JS/TS semantics | frontend translation, lockfile-diffed; difftest vs pinned reference | translation 6 s; 6 min/7.4 GB deps; oracle pinning; no JS Sym lemmas | semantics is tested, not proved; TS first slice only; Pre unenforced |
+
+Reading: cert says the most about its object; Keal's extraction
+keeps the model honest for Rust; flight's translation is equally
+mechanical but its semantics carries conformance evidence rather
+than a compiler correctness proof, and its slice limits (no
+strings/objects/closures/sort/multiplication) decide applicability
+before cost does. Breeze remains the cheap first look and the
+strongest bug-hunting package. None of the four checks the spec
+against intent.
+
 ## Verdict
 
 Breeze earns its place as the cheap first look: minutes, one
@@ -323,3 +377,8 @@ interesting test is a function where the ledger grows `over`/
 `std`-touching Rust. For code that must
 stay proved as it changes, Keal's extraction still buys something
 breeze cannot: the model cannot silently drift from the source.
+Phase 3 adds the flight data point: mechanical translation is
+cheap and the pinning discipline is real, but on a trivial target
+the fixed costs (dependency weight, oracle pinning, missing JS
+proof lemmas) dominate, and the claim is only as strong as the
+tested semantics and the slice the target fits in.

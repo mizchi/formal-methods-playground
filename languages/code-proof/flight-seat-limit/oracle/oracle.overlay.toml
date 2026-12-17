@@ -1,0 +1,16 @@
+# Reference pin for the flight seat-limit probe (hand-written; no compilation
+# database exists for this target). Matches semantics/Languages/TypeScript/
+# oracle.toml and Languages/JavaScript/oracle.toml exactly; no deviation.
+source = "seat-limit.ts"
+implementation = "tsc-native (typescript-go) + node-v8"
+version = "typescript 7.0.2 / node 24.21.0"
+target = "x86_64-linux"
+mode = "strict CommonJS, target ES2022, lib es2022, no flags"
+flags = ["--strict", "--target", "ES2022", "--module", "commonjs", "--lib", "es2022",
+         "--noImplicitReturns", "--noUncheckedIndexedAccess", "--isolatedModules",
+         "--types", "", "--noEmitOnError"]
+# Local placement (not part of the pin): $LEANSEM_TS and $LEANSEM_NODE_DEPS point
+# at ~/.cache/code-proof-flight-deps (typescript@7.0.2, acorn@8.19.0);
+# $LEANSEM_NODE is the official node-v24.21.0-linux-x64 binary, sha256
+# 7fde7b8afa198da66257f42ee2001d874c7355631e6d1579a5fb5ef1f246df4c (matches oracle.toml).
+# The host node is v24.22.1 and is NOT used as oracle.
