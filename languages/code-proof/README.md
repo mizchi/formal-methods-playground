@@ -1,4 +1,4 @@
-# code-proof probe: breeze lane on the seat-limit core
+# code-proof probe: breeze (wp/sc) and cert lanes on the seat-limit core
 
 [Meta's code-proof](https://github.com/facebookresearch/code-proof)
 skill (HEAD `cfc4616`, 2026-12-15) packages three verification lanes
@@ -9,11 +9,13 @@ properties as the Keal probe (`languages/keal/`, on the `keal-trial`
 branch): `reserve_seat` / `seats_left` over all `u32` inputs. Lane and
 semantics were fixed up front (breeze, sequential `wp`, autonomous).
 
-Note on provenance: this branch is based on `main` (`467c126`), which
-does not contain the seat-limit crate; the source was copied unchanged
-from `languages/keal/seat-limit/src/lib.rs` at `0b291db` (sha256 in
-`seat-limit/INPUT.md`). Once the Keal probe is on `main`, the copy here
-is redundant and can point at the original.
+Note on provenance: the runs were executed on a branch based on
+`467c126`, before the Keal probe reached `main`, so the source was
+copied unchanged from `languages/keal/seat-limit/src/lib.rs` at
+`0b291db` (sha256 in `seat-limit/INPUT.md`). The branch has since been
+rebased onto `main` with the Keal probe merged (`34605ee`); the copy
+is kept so the frozen run artifacts stay byte-identical to what was
+checked, and it matches the original.
 
 ## Layout
 
