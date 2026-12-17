@@ -1,0 +1,59 @@
+# What `keal extract` translates. `keal extract --dry-run` validates this file.
+#
+# TOP LEVEL
+#   keal_version  the keal version this project uses
+#   features      cargo features, beside the defaults, for every target
+#   [defaults]    keys every target takes unless it sets them
+#   [[target]]    one Charon + Aeneas run
+#
+# PER TARGET
+#   name          required. [A-Z][A-Za-z0-9]*: the model is libs/<Lib>/Model/<name>/
+#   repo          required. A repo in repos.lock
+#   crate         required. The crate's directory in the repo
+#   start_from    Charon --start-from: the items to translate
+#   opaque        Charon --opaque: declared, not translated
+#   exclude       Charon --exclude: dropped
+#   include       Charon --include: translated, under a wider opaque pattern
+#   opaque_extra, exclude_extra, include_extra
+#                 appended to the list that applies
+#   proves        [{ theorem = "...", item = "..." }], for the report's theorem coverage
+#
+# A list a target sets replaces the [defaults] one; use *_extra to add to it. Unknown keys are
+# errors. Patterns are Charon's: `crate::module::item`, `curve25519_dalek::_`, or a trait impl
+# in braces, `{serde_core::ser::Serialize<_>}`.
+#
+# EXAMPLE
+#   [[target]]
+#   name = "Compress"
+#   start_from = ["crate::hazardous::kem::ml_kem::internal::fe::FieldElement::compress"]
+#   opaque_extra = ["subtle::_"]
+#   proves = [{ theorem = "Orion.Proof.compress_spec", item = "FieldElement::compress" }]
+
+keal_version = "0.1.0"
+
+# e.g. ["zsa-issuance"]
+features = []
+
+[defaults]
+repo = "formal-methods-playground"
+crate = "languages/keal/seat-limit"
+# Add the source's dependencies here as `<crate>::_`.
+opaque = ["core::_", "alloc::_", "std::_",
+          # `(a..b).contains(&x)`, `(a..=b)`, common in debug_assert!, and through `RangeBounds`,
+          # whose `Bound` Aeneas cannot expand. Their fills and `step` lemmas: the extract-post
+          # skill. `_`: no pattern names an inherent impl.
+          "core::ops::range::_::contains",
+          "core::ops::range::RangeBounds::contains", "core::ops::range::RangeBounds::is_empty",
+          # `(a..=b)`: Aeneas's library has `RangeInclusive::new`, bound only when opaque;
+          # translated, `lake build` rejects its call.
+          "core::ops::range::_::new"]
+# Types the code builds or matches on: Aeneas fails without them.
+include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
+           "core::marker::PhantomData", "core::ops::control_flow::ControlFlow",
+           "core::panicking::AssertKind"]  # assert_eq!, debug_assert_eq!
+
+[[target]]
+name = "SeatLimit"
+start_from = ["crate::reserve_seat", "crate::seats_left"]
+proves = [{ theorem = "SeatLimit.Proof.reserve_seat_spec", item = "reserve_seat" },
+          { theorem = "SeatLimit.Proof.seats_left_spec", item = "seats_left" }]

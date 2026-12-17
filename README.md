@@ -20,6 +20,7 @@ counter-example style, and effort cost become concrete.
 | [`languages/dafny/`](languages/dafny/) | Dafny | SMT-backed program verification |
 | [`languages/fstar/`](languages/fstar/) | F* | refinement types + SMT for verified implementation cores |
 | [`languages/lean/`](languages/lean/) | Lean 4 + mathlib4 | interactive theorem prover |
+| [`languages/keal/`](languages/keal/) | Keal (Charon + Aeneas → Lean 4) | pinned Rust extraction with a named-gap inventory |
 | [`languages/rocq/`](languages/rocq/) | Rocq (formerly Coq) | interactive proofs for compiler / semantics and a mature ecosystem |
 | [`languages/moonbit/`](languages/moonbit/) | MoonBit `moon prove` | Dafny-style annotations → Why3 → SMT |
 | [`usecases/terraform-reachability/`](usecases/terraform-reachability/) | Alloy applied | microservice reachability graph from terraform SGs |
@@ -130,6 +131,7 @@ should have a top-of-file comment block with:
 | Dafny | `languages/dafny/dijkstra.dfy` | immutable reference + mutable-array Dijkstra; ghost path witnesses and universal shortest-distance proof; translates to JS / Go |
 | F* | `languages/fstar/CheckoutForm.fst` | checkout-form constructors carry refinement contracts; invalid witnesses proved false with lemmas |
 | Lean | `languages/lean/Rbac.lean` | RBAC role-hierarchy monotonicity, universal over Permission |
+| Keal | `languages/keal/` | Rust seat-limit core extracted to Lean; admission + no-overflow proved for all u32 inputs, gap report clean (0 sorry / 0 axioms), weakened-guard negative control fails the proof |
 | Lean + Wasm | `languages/lean/wasm/` | verified scalar and `String` cores → C → freestanding/Emscripten Wasm; Node execution tests |
 | Rocq | `languages/rocq/StackCompiler.v` | compiler correctness for every expression and initial stack; reversed-subtraction negative control |
 | Rocq | `languages/rocq/Rbac.v` | Leanとの最小構文比較として残す RBAC monotonicity probe |

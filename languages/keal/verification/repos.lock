@@ -1,0 +1,8 @@
+# name              url                                                  commit (pinned)
+
+# toolchain: charon at aeneas's charon-pin; lean-toolchain as aeneas's
+aeneas              https://github.com/AeneasVerif/aeneas                c2d234386474622b6aeda5add0e95ff995f49210
+charon              https://github.com/AeneasVerif/charon                a58d159210b3a36fedeaba4437bda896a8b12f0d
+
+# source under verification
+formal-methods-playground https://github.com/mizchi/formal-methods-playground.git 9d68f62f2a6a84af924efdd8107640175afed191

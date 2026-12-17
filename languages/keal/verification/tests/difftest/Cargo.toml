@@ -1,0 +1,17 @@
+# The difftests' Rust halves, a [[bin]] per test. A test adds, e.g.:
+#
+#   [[bin]]
+#   name = "foo"            # foo/main.rs, beside its Lean half foo/foo.lean
+#   path = "foo/main.rs"
+#
+#   [dependencies]
+#   <crate> = { path = "../../vendor/<repo>/<crate>" }
+[package]
+name = "difftest"
+edition = "2021"
+
+# Shared helpers, as `difftest::...`
+[lib]
+path = "lib.rs"
+
+[workspace]
